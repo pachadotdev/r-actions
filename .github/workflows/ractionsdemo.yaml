@@ -1,0 +1,34 @@
+name: CRAN checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: Run the extra checks too
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ubuntu-clang, ubuntu-gcc16, ubuntu-next, ubuntu-release
+  check-cran:
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    with:
+      working-directory: ractionsdemo
+
+  # atlas, clang-asan, clang-ubsan, clang23, donttest, gcc16, gcc-asan, lto,
+  # mkl, nold, nosuggests, rchk, valgrind (manual runs only)
+  check-cran-extra:
+    if: github.event_name == 'workflow_dispatch' && inputs.extra
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    with:
+      extra: true
+      working-directory: ractionsdemo
+      # Optional: runs inside each container before the checks
+      setup: |
+        echo 'NOT_CRAN=true' >> "$GITHUB_ENV"

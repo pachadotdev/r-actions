@@ -1,0 +1,22 @@
+Package: ractionsdemo
+Type: Package
+Title: To Show How to Use 'r-actions'
+Version: 0.1
+Authors@R: 
+    person(
+        given = "Mauricio",
+        family = "Vargas Sepulveda",
+        role = c("aut", "cre"),
+        email = "m.vargas.sepulveda@gmail.com",
+        comment = c(ORCID = "0000-0003-1017-7574")
+    )
+Depends: R(>= 4.0.0)
+Suggests: tinytest
+Description: This is a dummy package. The code is not very interesting and it is
+    on GitHub just to show how to run multiple CRAN-like checks.
+License: Apache License 2.0
+BugReports: https://github.com/pachadotdev/r-actions/issues
+URL: https://github.com/pachadotdev/r-actions/
+Encoding: UTF-8
+NeedsCompilation: yes
+LinkingTo: cpp4r

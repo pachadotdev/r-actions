@@ -1,0 +1,126 @@
+name: CRAN-like checks
+
+on:
+  workflow_call:
+    inputs:
+      extra:
+        description: Run the check-cran-extra images instead of check-cran
+        type: boolean
+        default: false
+      working-directory:
+        description: Directory containing the package DESCRIPTION
+        type: string
+        default: '.'
+      setup:
+        description: Optional package-specific Bash preparation inside each container
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.extra && '["atlas","clang-asan","clang-ubsan","clang23","donttest","gcc16","gcc-asan","lto","mkl","nold","nosuggests","rchk","valgrind"]' || '["ubuntu-clang","ubuntu-gcc16","ubuntu-next","ubuntu-release"]') }}
+    container:
+      image: ghcr.io/r-hub/containers/${{ matrix.image }}:latest
+      options: --init
+    defaults:
+      run:
+        shell: bash
+    env:
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Package-specific setup
+        if: inputs.setup != ''
+        run: ${{ inputs.setup }}
+
+      - name: Install declared dependencies
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          CHECK_IMAGE: ${{ matrix.image }}
+        shell: Rscript {0}
+        run: |
+          if (!length(getOption("repos")) || "@CRAN@" %in% getOption("repos")) {
+            options(repos = c(CRAN = "https://cloud.r-project.org"))
+          }
+          lib <- Sys.getenv("R_LIBS_USER")
+          dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+          .libPaths(c(lib, .libPaths()))
+          desc <- read.dcf("DESCRIPTION")
+          fields <- c("Depends", "Imports", "LinkingTo", "Suggests")
+          image <- Sys.getenv("CHECK_IMAGE")
+          if (image == "nosuggests") fields <- setdiff(fields, "Suggests")
+          if (image == "rchk") fields <- "LinkingTo"
+          raw <- unlist(strsplit(desc[1, intersect(fields, colnames(desc))], ","))
+          packages <- unique(trimws(sub("\\s*\\(.*", "", raw)))
+          packages <- setdiff(packages[nzchar(packages)], "R")
+          if (length(packages)) {
+            install.packages(packages, lib = lib, dependencies = NA)
+            missing <- setdiff(packages, rownames(installed.packages()))
+            if (length(missing)) stop("Installation failed: ", paste(missing, collapse = ", "))
+          }
+
+      - name: Build source tarball
+        id: build
+        env:
+          PACKAGE_PATH: ${{ inputs.working-directory }}
+          CHECK_IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          package_dir="$(realpath "$PACKAGE_PATH")"
+          check_dir="$(mktemp -d "$RUNNER_TEMP/check-cran.XXXXXX")"
+          echo "check-dir=$check_dir" >> "$GITHUB_OUTPUT"
+          cd "$check_dir"
+          build_args=(--no-manual)
+          if [[ "$CHECK_IMAGE" == nosuggests || "$CHECK_IMAGE" == rchk ]]; then
+            build_args+=(--no-build-vignettes)
+          fi
+          R CMD build "${build_args[@]}" "$package_dir" 2>&1 | tee build.log
+          tarball="$(Rscript -e 'd <- read.dcf(commandArgs(TRUE)[1]); cat(paste0(d[1, "Package"], "_", d[1, "Version"], ".tar.gz"))' "$package_dir/DESCRIPTION")"
+          test -f "$tarball"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Check source tarball
+        working-directory: ${{ steps.build.outputs.check-dir }}
+        env:
+          TARBALL: ${{ steps.build.outputs.tarball }}
+          CHECK_IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          if [[ "$CHECK_IMAGE" == rchk ]]; then
+            tar -xzf "$TARBALL"
+            package="$(Rscript -e 'cat(sub("_[^_]+[.]tar[.]gz$", "", commandArgs(TRUE)[1]))' "$TARBALL")"
+            cd "$package"
+            rchk.sh 2>&1 | tee ../rchk.log
+          else
+            args=(--as-cran --no-manual)
+            if [[ "$CHECK_IMAGE" == nosuggests ]]; then
+              args+=(--ignore-vignettes)
+            fi
+            read -r -a image_args <<< "${CHECK_ARGS:-}"
+            R CMD check "${args[@]}" "${image_args[@]}" "$TARBALL" 2>&1 | tee check.log
+            if grep -Eq '^Status:.*[0-9]+ (ERROR|WARNING)' ./*.Rcheck/00check.log; then
+              exit 1
+            fi
+            if [[ "$CHECK_IMAGE" == valgrind ]] &&
+               grep -REq '==[0-9]+== ERROR SUMMARY: [1-9][0-9]* error' ./*.Rcheck; then
+              exit 1
+            fi
+          fi
+
+      - name: Upload tarball and check logs
+        if: ${{ always() && steps.build.outputs.check-dir != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-cran-${{ matrix.image }}
+          path: ${{ steps.build.outputs.check-dir }}
+          include-hidden-files: true

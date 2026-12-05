@@ -72,7 +72,7 @@ images are replaced by their current equivalents (`ubuntu-gcc16`, `clang23`).
 Upstream no longer updates these, and the workflow does not use any of them.
 
 | Image | Description | OS | Replacement |
-| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- |
 | `ubuntu-gcc15` | ex r-devel-linux-x86_64-debian-gcc | Ubuntu 24.04 | `ubuntu-gcc16` |
 | `clang21` | LLVM 21.x | Ubuntu 22.04, libc++ | `clang23` |
 | `clang22` | LLVM 22.x | Ubuntu 22.04, libc++ | `clang23` |
