@@ -28,11 +28,11 @@ permissions:
 
 jobs:
   check-cran:
-    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@main
 
   check-cran-extra:
     if: github.event_name == 'workflow_dispatch' && inputs.extra
-    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@main
     with:
       extra: true
 ```
@@ -56,7 +56,7 @@ images are replaced by their current equivalents (`ubuntu-gcc16`, `clang23`).
 | `atlas` | `extra` | Alternative BLAS/LAPACK | Fedora 44 |
 | `clang-asan` | `extra` | AddressSanitizer | Ubuntu 26.04, libc++ |
 | `clang-ubsan` | `extra` | Undefined Behavior Sanitizer | Ubuntu 26.04, libc++ |
-| `clang23` | LLVM 23.x | Ubuntu 26.04, libc++ |
+| `clang23` | `extra` | LLVM 23.x | Ubuntu 26.04, libc++ |
 | `donttest` | `extra` | Includes `\donttest` examples | Ubuntu 26.04 |
 | `gcc16` | `extra` | GCC trunk (16.0) | Fedora 44 |
 | `gcc-asan` | `extra` | AddressSanitizer | Fedora 44 |

@@ -17,7 +17,7 @@ permissions:
 jobs:
   # ubuntu-clang, ubuntu-gcc16, ubuntu-next, ubuntu-release
   check-cran:
-    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@main
     with:
       working-directory: ractionsdemo
 
@@ -25,7 +25,7 @@ jobs:
   # mkl, nold, nosuggests, rchk, valgrind (manual runs only)
   check-cran-extra:
     if: github.event_name == 'workflow_dispatch' && inputs.extra
-    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@v1
+    uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@main
     with:
       extra: true
       working-directory: ractionsdemo
