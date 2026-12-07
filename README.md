@@ -1,5 +1,7 @@
 # CRAN-like package checks
 
+## GitHub Actions Check
+
 One reusable GitHub Actions workflow: install declared dependencies with base
 R, run `R CMD build --no-manual`, then `R CMD check --as-cran --no-manual` on
 the source tarball. No pak, rcmdcheck, roxygen, or testthat helpers.
@@ -37,6 +39,56 @@ jobs:
       extra: true
 ```
 
+## Local Check
+
+The executable `check.sh` runs the same checks in Docker containers. From the
+repository root, run the standard four-image matrix:
+
+```sh
+./check.sh
+```
+
+Run all extra images, or select individual images:
+
+```sh
+./check.sh --extra
+./check.sh ubuntu-clang gcc16
+```
+
+Docker must be installed and able to pull images from
+`ghcr.io/r-hub/containers`. By default, the script checks `ractionsdemo/` and
+saves each image's dependency, build, and check logs in
+`check-results/<image>/`. Temporary source tarballs and check directories are
+removed after each run, including failed runs; installation output is saved as
+`install.log` on failure when available. Set `PACKAGE_DIR` to check a different
+package directory, or `CHECK_RESULTS_DIR` to change the output location.
+
+## Details
+
+Each image runs independently. The workflow honors the image's check flags
+and environment, including Valgrind and `donttest`. `rchk` runs its static
+analyser instead of `R CMD check`. `nosuggests` installs only hard dependencies
+and skips vignettes; other ordinary checks install suggested dependencies too.
+Errors and warnings fail the job; notes remain in the logs. Tarballs and
+results are uploaded even on failure.
+
+For a package in a subdirectory, use `working-directory: path/to/package`.
+
+For package-specific system libraries, repositories, or preparation, use
+`setup` (Bash, inside each Linux container), for example:
+
+```yaml
+with:
+  setup: |
+    echo 'CAPYBARA_FULL_TESTING=yes' >> "$GITHUB_ENV"
+    apt-get update
+    apt-get install -y libxml2-dev
+```
+
+Documentation must already be generated. PDF manuals are skipped, and  vignettes
+are built unless the selected check intentionally omits them.
+Install any extra vignette tools or non-CRAN dependencies in `setup`.
+
 ## Images
 
 Images use `ghcr.io/r-hub/containers/<image>:latest`. See the
@@ -67,7 +119,7 @@ images are replaced by their current equivalents (`ubuntu-gcc16`, `clang23`).
 | `rchk` | `extra` | Static analysis of native code | Ubuntu 26.04 |
 | `valgrind` | `extra` | Memory errors with valgrind | Fedora 44 |
 
-### Deprecated images
+## Deprecated images
 
 Upstream no longer updates these, and the workflow does not use any of them.
 
@@ -88,27 +140,3 @@ Upstream no longer updates these, and the workflow does not use any of them.
 | `intel` | Intel oneAPI 2023.x compilers | Fedora 38 | |
 | `noremap` | C++ with `R_NO_REMAP` defined | Ubuntu 22.04 | |
 | `ubuntu-gcc12` | ex r-devel-linux-x86_64-debian-gcc | Ubuntu 22.04 | `ubuntu-gcc16` |
-
-Each image runs independently. The workflow honors the image's check flags
-and environment, including Valgrind and `donttest`. `rchk` runs its static
-analyser instead of `R CMD check`. `nosuggests` installs only hard dependencies
-and skips vignettes; other ordinary checks install suggested dependencies too.
-Errors and warnings fail the job; notes remain in the logs. Tarballs and
-results are uploaded even on failure.
-
-For a package in a subdirectory, use `working-directory: path/to/package`.
-
-For package-specific system libraries, repositories, or preparation, use
-`setup` (Bash, inside each Linux container), for example:
-
-```yaml
-with:
-  setup: |
-    echo 'CAPYBARA_FULL_TESTING=yes' >> "$GITHUB_ENV"
-    apt-get update
-    apt-get install -y libxml2-dev
-```
-
-Documentation must already be generated. PDF manuals are skipped, as in the
-Makefile; vignettes are built unless the selected check intentionally omits
-them. Install any extra vignette tools or non-CRAN dependencies in `setup`.
