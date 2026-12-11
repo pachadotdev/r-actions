@@ -24,7 +24,6 @@ jobs:
   # atlas, clang-asan, clang-ubsan, clang23, donttest, gcc16, gcc-asan, lto,
   # mkl, nold, nosuggests, rchk, valgrind (manual runs only)
   check-cran-extra:
-    if: github.event_name == 'workflow_dispatch' && inputs.extra
     uses: pachadotdev/r-actions/.github/workflows/check-cran.yaml@main
     with:
       extra: true
