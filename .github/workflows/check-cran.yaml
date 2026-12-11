@@ -49,7 +49,8 @@ jobs:
           CHECK_IMAGE: ${{ matrix.image }}
         shell: Rscript {0}
         run: |
-          if (Sys.getenv("CHECK_IMAGE") == "gcc16") {
+          if (Sys.getenv("CHECK_IMAGE") %in% c("atlas", "gcc16", "gcc-asan", "mkl",
+                                               "nosuggests", "valgrind")) {
             options(repos = c(CRAN = "https://cloud.r-project.org"),
                     pkgType = "source")
           } else if (!length(getOption("repos")) || "@CRAN@" %in% getOption("repos")) {

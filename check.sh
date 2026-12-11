@@ -98,7 +98,10 @@ package_dir=/source
 Rscript --vanilla - "$CHECK_IMAGE" 2>&1 <<'R_DEPENDENCIES' | tee /results/run.log
 args <- commandArgs(TRUE)
 image <- args[[1]]
-if (!length(getOption("repos")) || "@CRAN@" %in% getOption("repos")) {
+if (image %in% c("atlas", "gcc16", "gcc-asan", "mkl", "nosuggests", "valgrind")) {
+  options(repos = c(CRAN = "https://cloud.r-project.org"),
+          pkgType = "source")
+} else if (!length(getOption("repos")) || "@CRAN@" %in% getOption("repos")) {
   options(repos = c(CRAN = "https://cloud.r-project.org"))
 }
 lib <- Sys.getenv("R_LIBS_USER")
